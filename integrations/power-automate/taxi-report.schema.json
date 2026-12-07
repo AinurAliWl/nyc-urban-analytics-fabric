@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "period_start": {"type": "string"},
+    "period_end": {"type": "string"},
+    "total_trips": {"type": "integer"},
+    "daily_rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {"type": "string"},
+          "trip_count": {"type": "integer"},
+          "pickup_zones": {"type": "integer"}
+        },
+        "required": ["date", "trip_count", "pickup_zones"]
+      }
+    }
+  },
+  "required": ["period_start", "period_end", "total_trips", "daily_rows"]
+}
