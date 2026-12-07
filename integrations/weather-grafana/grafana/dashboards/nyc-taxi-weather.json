@@ -1,0 +1,231 @@
+{
+  "uid": "nyc-taxi-weather",
+  "title": "NYC Taxi Trips and Weather",
+  "description": "Daily Yellow Taxi pickups from Microsoft Fabric with Open-Meteo historical weather estimates near Central Park.",
+  "tags": [
+    "nyc-urban-analytics",
+    "weather"
+  ],
+  "schemaVersion": 39,
+  "timezone": "America/New_York",
+  "graphTooltip": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "2024-02-01T05:00:00.000Z",
+    "to": "2024-03-01T04:59:59.000Z"
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "Weather source",
+      "url": "https://open-meteo.com/en/docs/historical-weather-api",
+      "targetBlank": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Yellow Taxi pickups",
+      "description": "Citywide pickup counts, summed across taxi zones.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "nyc-timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "nyc-timescaledb"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT observed_at AS \"time\", trip_count AS \"Yellow Taxi pickups\"\nFROM public.taxi_weather_daily\nWHERE $__timeFilter(observed_at)\nORDER BY observed_at",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "auto",
+            "axisPlacement": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Daily precipitation",
+      "description": "Estimated daily precipitation near Central Park, including snow water equivalent.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "nyc-timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "nyc-timescaledb"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT observed_at AS \"time\", precipitation_mm AS \"Daily precipitation\"\nFROM public.taxi_weather_daily\nWHERE $__timeFilter(observed_at)\nORDER BY observed_at",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: mm",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 65,
+            "showPoints": "never",
+            "axisPlacement": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Mean air temperature",
+      "description": "Estimated daily mean temperature near Central Park.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "nyc-timescaledb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "nyc-timescaledb"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT observed_at AS \"time\", mean_temperature_c AS \"Mean air temperature\"\nFROM public.taxi_weather_daily\nWHERE $__timeFilter(observed_at)\nORDER BY observed_at",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "auto",
+            "axisPlacement": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Average trips by precipitation",
+      "description": "A descriptive comparison of days with positive precipitation and days with zero precipitation.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "nyc-timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "nyc-timescaledb"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n    CASE WHEN precipitation_mm > 0 THEN 'With precipitation' ELSE 'No precipitation' END AS \"Weather\",\n    COUNT(*)::integer AS \"Days\",\n    ROUND(AVG(trip_count))::bigint AS \"Average daily trips\"\nFROM public.taxi_weather_daily\nWHERE $__timeFilter(observed_at)\nGROUP BY (precipitation_mm > 0)\nORDER BY (precipitation_mm > 0)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}

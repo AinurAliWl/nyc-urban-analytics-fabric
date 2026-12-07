@@ -1,0 +1,59 @@
+name: nyc-weather-grafana
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:2.18.0-pg16
+    environment:
+      POSTGRES_DB: nyc_weather
+      POSTGRES_USER: weather_loader
+      POSTGRES_PASSWORD: ${WEATHER_DB_PASSWORD:-weather-loader-local}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-weather-reader-local}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "weather_loader", "-d", "nyc_weather"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/90-weather.sql:ro
+    restart: unless-stopped
+
+  weather-job:
+    build: .
+    init: true
+    environment:
+      PGHOST: timescaledb
+      PGPORT: "5432"
+      PGDATABASE: nyc_weather
+      PGUSER: weather_loader
+      PGPASSWORD: ${WEATHER_DB_PASSWORD:-weather-loader-local}
+      TAXI_CSV: /data/fact_taxi_daily_2024_02.csv
+      SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-60}
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    volumes:
+      - ./data:/data:ro
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.3.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-weather-admin-local}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-weather-reader-local}
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    restart: unless-stopped
+
+volumes:
+  timescale_data:
+  grafana_data:
